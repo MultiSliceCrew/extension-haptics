@@ -139,6 +139,44 @@ class HapticAndroid
 			vibratePredefinedJNI(primitiveIds, scales, delays);
 	}
 
+	public static final EFFECT_CLICK:Int = 0;
+
+	public static final EFFECT_DOUBLE_CLICK:Int = 1;
+
+	public static final EFFECT_TICK:Int = 2;
+
+	public static final EFFECT_HEAVY_CLICK:Int = 5;
+
+	public static function cancel():Void
+	{
+		final cancelJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'cancel', '()V');
+
+		if (cancelJNI != null)
+			cancelJNI();
+	}
+
+	public static function hasVibrator():Bool
+	{
+		final hasVibratorJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'hasVibrator', '()Z');
+
+		return hasVibratorJNI != null && hasVibratorJNI();
+	}
+
+	public static function hasAmplitudeControl():Bool
+	{
+		final hasAmplitudeControlJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'hasAmplitudeControl', '()Z');
+
+		return hasAmplitudeControlJNI != null && hasAmplitudeControlJNI();
+	}
+
+	public static function vibrateEffect(effectId:Int, fallbackDuration:Int, fallbackAmplitude:Int):Void
+	{
+		final vibrateEffectJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'vibrateEffect', '(III)V');
+
+		if (vibrateEffectJNI != null)
+			vibrateEffectJNI(effectId, fallbackDuration, fallbackAmplitude);
+	}
+
 	/**
 	 * Retrieves or creates a cached static method reference.
 	 * @param className The name of the Java class containing the method.

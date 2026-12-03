@@ -70,6 +70,46 @@ class HapticIOS
 			hapticVibratePatternFromData(cast cpp.Pointer.arrayElem(data.getData(), 0).constRaw, data.length);
 	}
 
+	public static function cancel():Void
+	{
+		hapticCancel();
+	}
+
+	public static function isSupported():Bool
+	{
+		return hapticIsSupported() != 0;
+	}
+
+	public static function impact(style:Int, intensity:Single):Void
+	{
+		hapticImpact(style, intensity);
+	}
+
+	public static function selection():Void
+	{
+		hapticSelection();
+	}
+
+	public static function notification(type:Int):Void
+	{
+		hapticNotification(type);
+	}
+
+	@:native('hapticCancel')
+	extern public static function hapticCancel():Void;
+
+	@:native('hapticIsSupported')
+	extern public static function hapticIsSupported():Int;
+
+	@:native('hapticImpact')
+	extern public static function hapticImpact(style:Int, intensity:Single):Void;
+
+	@:native('hapticSelection')
+	extern public static function hapticSelection():Void;
+
+	@:native('hapticNotification')
+	extern public static function hapticNotification(type:Int):Void;
+
 	/**
 	 * Native function to initialize the haptic engine.
 	 */

@@ -126,4 +126,57 @@ public class Haptic
 			}
 		}
 	}
+
+	private static Vibrator defaultVibrator()
+	{
+		if (Build.VERSION.SDK_INT >= 31)
+			return vibratorManager != null ? vibratorManager.getDefaultVibrator() : null;
+
+		return vibrator;
+	}
+
+	public static boolean hasVibrator()
+	{
+		Vibrator current = defaultVibrator();
+		return current != null && current.hasVibrator();
+	}
+
+	public static boolean hasAmplitudeControl()
+	{
+		Vibrator current = defaultVibrator();
+		return current != null && current.hasVibrator() && current.hasAmplitudeControl();
+	}
+
+	public static void cancel()
+	{
+		if (Build.VERSION.SDK_INT >= 31)
+		{
+			if (vibratorManager != null)
+				vibratorManager.cancel();
+		}
+		else if (vibrator != null)
+		{
+			vibrator.cancel();
+		}
+	}
+
+	public static void vibrateEffect(final int effectId, final int fallbackDuration, final int fallbackAmplitude)
+	{
+		Vibrator current = defaultVibrator();
+
+		if (current == null || !current.hasVibrator())
+			return;
+
+		VibrationEffect effect;
+
+		if (Build.VERSION.SDK_INT >= 29)
+			effect = VibrationEffect.createPredefined(effectId);
+		else
+			effect = VibrationEffect.createOneShot(Math.max(1, fallbackDuration), Math.max(1, Math.min(255, fallbackAmplitude)));
+
+		if (Build.VERSION.SDK_INT >= 31)
+			vibratorManager.vibrate(CombinedVibration.createParallel(effect));
+		else
+			current.vibrate(effect);
+	}
 }

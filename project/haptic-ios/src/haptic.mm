@@ -7,6 +7,7 @@
 @interface HapticManager : NSObject
 
 @property (nonatomic, strong) CHHapticEngine *hapticEngine API_AVAILABLE(ios(13.0));
+@property (nonatomic, strong) id currentPlayer;
 
 + (instancetype)sharedInstance;
 - (void)initialize;
@@ -200,6 +201,8 @@
 
 		if (error)
 			NSLog(@"Failed to start haptic player: %@", error.localizedDescription);
+		else
+			self.currentPlayer = player;
 	}
 }
 
@@ -262,6 +265,8 @@
 
 		if (error)
 			NSLog(@"Failed to start haptic player: %@", error.localizedDescription);
+		else
+			self.currentPlayer = player;
 	}
 }
 
@@ -282,7 +287,37 @@
 	}
 }
 
+- (void)cancel
+{
+	if (@available(iOS 13.0, *))
+	{
+		id<CHHapticPatternPlayer> player = self.currentPlayer;
+
+		if (player)
+		{
+			[player stopAtTime:0 error:nil];
+			self.currentPlayer = nil;
+		}
+	}
+}
+
+- (BOOL)isSupported
+{
+	if (@available(iOS 13.0, *))
+		return [CHHapticEngine capabilitiesForHardware].supportsHaptics;
+
+	return NO;
+}
+
 @end
+
+static void hapticRunOnMain(dispatch_block_t block)
+{
+	if ([NSThread isMainThread])
+		block();
+	else
+		dispatch_async(dispatch_get_main_queue(), block);
+}
 
 void hapticInitialize(void)
 {
@@ -318,4 +353,74 @@ void hapticVibratePattern(const double *durations, const float *intensities, con
 void hapticVibratePatternFromData(const void *bytes, size_t len)
 {
 	[[HapticManager sharedInstance] vibratePatternFromData:[NSData dataWithBytes:bytes length:len]];
+}
+
+void hapticCancel(void)
+{
+	[[HapticManager sharedInstance] cancel];
+}
+
+int hapticIsSupported(void)
+{
+	return [[HapticManager sharedInstance] isSupported] ? 1 : 0;
+}
+
+void hapticImpact(int style, float intensity)
+{
+	hapticRunOnMain(^{
+		UIImpactFeedbackStyle feedbackStyle = UIImpactFeedbackStyleMedium;
+
+		switch (style)
+		{
+			case 0:
+				feedbackStyle = UIImpactFeedbackStyleLight;
+				break;
+			case 2:
+				feedbackStyle = UIImpactFeedbackStyleHeavy;
+				break;
+			case 3:
+				if (@available(iOS 13.0, *))
+					feedbackStyle = UIImpactFeedbackStyleSoft;
+				break;
+			case 4:
+				if (@available(iOS 13.0, *))
+					feedbackStyle = UIImpactFeedbackStyleRigid;
+				break;
+			default:
+				break;
+		}
+
+		UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:feedbackStyle];
+		[generator prepare];
+
+		if (@available(iOS 13.0, *))
+			[generator impactOccurredWithIntensity:MAX(0.0f, MIN(1.0f, intensity))];
+		else
+			[generator impactOccurred];
+	});
+}
+
+void hapticSelection(void)
+{
+	hapticRunOnMain(^{
+		UISelectionFeedbackGenerator *generator = [[UISelectionFeedbackGenerator alloc] init];
+		[generator prepare];
+		[generator selectionChanged];
+	});
+}
+
+void hapticNotification(int type)
+{
+	hapticRunOnMain(^{
+		UINotificationFeedbackType feedbackType = UINotificationFeedbackTypeSuccess;
+
+		if (type == 1)
+			feedbackType = UINotificationFeedbackTypeWarning;
+		else if (type == 2)
+			feedbackType = UINotificationFeedbackTypeError;
+
+		UINotificationFeedbackGenerator *generator = [[UINotificationFeedbackGenerator alloc] init];
+		[generator prepare];
+		[generator notificationOccurred:feedbackType];
+	});
 }
