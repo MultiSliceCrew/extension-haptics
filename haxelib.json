@@ -1,6 +1,6 @@
 {
 	"name": "extension-haptics",
-	"url": "https://github.com/LimeExtensions/extension-haptics",
+	"url": "https://github.com/MultiSliceCrew/extension-haptics",
 	"license": "MIT",
 	"description": "A Haxe/Lime extension that implements Haptic Feedback effects on Android and iOS Devices.",
 	"tags": [
@@ -12,11 +12,11 @@
 		"objcpp",
 		"haptic-feedback"
 	],
-	"releasenote": "Remove vibrateDirectional functions.",
+	"releasenote": "Add impact, selection and notification feedback, cancel, support checks, enabled and intensity, and a Lime fallback on other platforms.",
 	"contributors": [
 		"MAJigsaw77"
 	],
-	"version": "1.0.4",
+	"version": "1.1.0",
 	"dependencies": {
 		"lime": ""
 	}

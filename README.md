@@ -12,7 +12,7 @@ haxelib install extension-haptics
 ```
 Or through `Git`, if you want the latest updates
 ```bash
-haxelib git extension-haptics https://github.com/LimeExtensions/extension-haptics.git
+haxelib git extension-haptics https://github.com/MultiSliceCrew/extension-haptics.git
 ```
 
 ## Usage
@@ -32,6 +32,29 @@ Haptic.vibratePattern([0.2, 0.4, 0.2], [1.0, 0.5, 0.8]); // Durations and amplit
 // Dispose of the haptic system
 Haptic.dispose();
 ```
+
+### Feedback presets
+
+```haxe
+Haptic.impact(LIGHT);
+Haptic.impact(HEAVY, 0.7);
+Haptic.selection();
+Haptic.notification(SUCCESS);
+Haptic.notification(ERROR);
+```
+
+- `impact` styles are `LIGHT`, `MEDIUM`, `HEAVY`, `SOFT` and `RIGID`.
+- On iOS these use the system feedback generators.
+- On Android they use the predefined click, tick and heavy click effects (Android 10 and newer), with a short vibration on older versions.
+
+### More controls
+
+- `Haptic.cancel()` stops the current vibration.
+- `Haptic.isSupported()` tells if the device can vibrate.
+- `Haptic.hasAmplitudeControl()` tells if the strength can be changed.
+- `Haptic.enabled` turns every effect off, and `Haptic.intensity` scales every effect from `0` to `1`.
+
+On other platforms the effects use `lime.ui.Haptic` when the Lime in use has it (the `lime_haptic` define), for example `navigator.vibrate` on HTML5.
 
 ## Licensing
 
