@@ -12,11 +12,11 @@
 		"objcpp",
 		"haptic-feedback"
 	],
-	"releasenote": "Add impact, selection and notification feedback, cancel, support checks, enabled and intensity, and a Lime fallback on other platforms.",
+	"releasenote": "Add patterns, primitives on every platform, rumble, AHAP playback on Android, throttling, and silent pauses in Android patterns.",
 	"contributors": [
 		"MAJigsaw77"
 	],
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"dependencies": {
 		"lime": ""
 	}

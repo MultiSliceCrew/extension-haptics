@@ -54,6 +54,30 @@ Haptic.notification(ERROR);
 - `Haptic.hasAmplitudeControl()` tells if the strength can be changed.
 - `Haptic.enabled` turns every effect off, and `Haptic.intensity` scales every effect from `0` to `1`.
 
+- `Haptic.minInterval` drops effects that come faster than that many seconds, and `Haptic.throttled(key, seconds)` does the same for one kind of effect.
+
+### Patterns
+
+```haxe
+new HapticPattern().tap().pause(0.1).ramp(0.4, 0.2, 1).repeat(2, 0.2).play();
+new HapticPattern().beats(128, 8).play();
+HapticPattern.heartbeat().play();
+```
+
+`tap`, `buzz`, `pause`, `ramp`, `beats`, `then`, `repeat`, `scale` and `stretch` build a pattern. Presets: `heartbeat`, `explosion`, `countdown`, `success` and `failure`.
+
+### Primitives
+
+`Haptic.primitive(THUD)` and `Haptic.compose([{primitive: CLICK}, {primitive: QUICK_RISE, delay: 0.05}])` use the Android 12 primitives when the device has them, and a close waveform everywhere else.
+
+### Rumble
+
+`Haptic.startRumble(amplitude, sharpness, pulse)` vibrates until `Haptic.stopRumble()` or `Haptic.cancel()`. A `pulse` above zero beats it on and off.
+
+### AHAP files
+
+`Haptic.playAhap(json)` plays an Apple AHAP pattern. iOS plays it natively and other platforms convert it with `HapticAhap.parse`.
+
 On other platforms the effects use `lime.ui.Haptic` when the Lime in use has it (the `lime_haptic` define), for example `navigator.vibrate` on HTML5.
 
 ## Licensing
