@@ -147,6 +147,21 @@ class HapticAndroid
 
 	public static final EFFECT_HEAVY_CLICK:Int = 5;
 
+	public static function vibrateRepeating(timings:Array<Int>, amplitudes:Array<Int>, repeatIndex:Int):Void
+	{
+		final vibrateRepeatingJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'vibrateRepeating', '([I[II)V');
+
+		if (vibrateRepeatingJNI != null)
+			vibrateRepeatingJNI(timings, amplitudes, repeatIndex);
+	}
+
+	public static function isEffectSupported(effectId:Int):Bool
+	{
+		final isEffectSupportedJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'isEffectSupported', '(I)Z');
+
+		return isEffectSupportedJNI != null && isEffectSupportedJNI(effectId);
+	}
+
 	public static function cancel():Void
 	{
 		final cancelJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'cancel', '()V');

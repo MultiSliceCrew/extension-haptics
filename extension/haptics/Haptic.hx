@@ -22,6 +22,25 @@ enum abstract HapticNotification(Int) from Int to Int
 	var ERROR = 2;
 }
 
+enum abstract HapticPrimitive(Int) from Int to Int
+{
+	var CLICK = 1;
+	var THUD = 2;
+	var SPIN = 3;
+	var QUICK_RISE = 4;
+	var SLOW_RISE = 5;
+	var QUICK_FALL = 6;
+	var TICK = 7;
+	var LOW_TICK = 8;
+}
+
+typedef HapticStep =
+{
+	var primitive:HapticPrimitive;
+	@:optional var scale:Float;
+	@:optional var delay:Float;
+}
+
 /**
  * This class provides a cross-platform interface for haptic feedback functionality.
  */
@@ -30,6 +49,157 @@ class Haptic
 	public static var enabled:Bool = true;
 
 	public static var intensity:Float = 1;
+
+	public static var minInterval:Float = 0;
+
+	public static var rumbling(default, null):Bool = false;
+
+	static var lastPlayed:Map<String, Float> = [];
+
+	static var lastAny:Float = -1;
+
+	/**
+	 * Returns true and remembers the time when `key` has not played in the last `interval` seconds.
+	 * Use it to keep fast repeated feedback, like one per note, from piling up.
+	 */
+	public static function throttled(key:String, interval:Float):Bool
+	{
+		final now = haxe.Timer.stamp();
+		final last = lastPlayed.get(key);
+		if (last != null && now - last < interval)
+			return false;
+		lastPlayed.set(key, now);
+		return true;
+	}
+
+	static function gate():Bool
+	{
+		if (!enabled || intensity <= 0)
+			return false;
+		if (minInterval <= 0)
+			return true;
+		final now = haxe.Timer.stamp();
+		if (lastAny >= 0 && now - lastAny < minInterval)
+			return false;
+		lastAny = now;
+		return true;
+	}
+
+	/**
+	 * Plays a chain of primitives. Android 12+ uses the real primitives when the device has them,
+	 * everything else gets a close waveform.
+	 */
+	public static function compose(steps:Array<HapticStep>):Void
+	{
+		if (!gate() || steps == null || steps.length == 0)
+			return;
+		#if android
+		final ids:Array<Int> = [for (step in steps) step.primitive];
+		var supported = true;
+		for (id in ids)
+			if (!HapticAndroid.isPrimitiveSupported(id))
+			{
+				supported = false;
+				break;
+			}
+		if (supported)
+		{
+			HapticAndroid.vibratePredefined(ids, [for (step in steps) scaled(step.scale ?? 1)], [for (step in steps) Math.floor((step.delay ?? 0) * 1000)]);
+			return;
+		}
+		#end
+		final fallback = HapticPattern.fromSteps(steps);
+		patternRaw(fallback.durations, fallback.amplitudes, fallback.sharpnesses);
+	}
+
+	public static function primitive(type:HapticPrimitive, scale:Float = 1):Void
+	{
+		compose([{primitive: type, scale: scale}]);
+	}
+
+	public static function isPrimitiveSupported(type:HapticPrimitive):Bool
+	{
+		#if android
+		return HapticAndroid.isPrimitiveSupported(type);
+		#elseif ios
+		return HapticIOS.isSupported();
+		#else
+		return false;
+		#end
+	}
+
+	/**
+	 * Starts a vibration that keeps going until `stopRumble` or `cancel`.
+	 * `pulse` above zero makes it beat on and off every `pulse` seconds.
+	 */
+	public static function startRumble(amplitude:Float = 0.6, sharpness:Float = 0.3, pulse:Float = 0):Void
+	{
+		if (!enabled || intensity <= 0)
+			return;
+		final level = scaled(amplitude);
+		if (level <= 0)
+		{
+			stopRumble();
+			return;
+		}
+		rumbling = true;
+		#if android
+		final amp = Math.floor(Math.max(1, Math.min(255, level * 255)));
+		if (pulse > 0)
+		{
+			final ms = Math.floor(Math.max(10, pulse * 1000));
+			HapticAndroid.vibrateRepeating([0, ms, ms], [0, amp, 0], 1);
+		}
+		else
+			HapticAndroid.vibrateRepeating([0, 1000], [0, amp], 1);
+		#elseif ios
+		if (pulse > 0)
+		{
+			final durations:Array<Float> = [];
+			final amplitudes:Array<Single> = [];
+			final sharpnesses:Array<Single> = [];
+			var time = 0.0;
+			while (time < 30)
+			{
+				durations.push(pulse);
+				amplitudes.push(level);
+				sharpnesses.push(sharpness);
+				durations.push(pulse);
+				amplitudes.push(0);
+				sharpnesses.push(sharpness);
+				time += pulse * 2;
+			}
+			HapticIOS.vibratePattern(durations, amplitudes, sharpnesses);
+		}
+		else
+			HapticIOS.vibrateOneShot(30, level, Math.max(0, Math.min(1, sharpness)));
+		#elseif lime_haptic
+		lime.ui.Haptic.vibrate(30, level);
+		#end
+	}
+
+	public static function stopRumble():Void
+	{
+		if (!rumbling)
+			return;
+		rumbling = false;
+		cancel();
+	}
+
+	/**
+	 * Plays an Apple AHAP pattern. iOS plays it natively, other platforms convert it to a waveform.
+	 */
+	public static function playAhap(json:String):Void
+	{
+		if (!gate() || json == null || json.length == 0)
+			return;
+		#if ios
+		HapticIOS.vibratePatternFromData(haxe.io.Bytes.ofString(json));
+		#else
+		final pattern = HapticAhap.parse(json);
+		patternRaw(pattern.durations, pattern.amplitudes, pattern.sharpnesses);
+		#end
+	}
 
 	static inline function scaled(amplitude:Float):Float
 	{
@@ -82,7 +252,7 @@ class Haptic
 	 */
 	public static function vibrateOneShot(duration:Float, amplitude:Float, sharpness:Float):Void
 	{
-		if (!enabled || intensity <= 0)
+		if (!gate())
 			return;
 		amplitude = scaled(amplitude);
 		#if android
@@ -107,7 +277,15 @@ class Haptic
 	 */
 	public static function vibratePattern(durations:Array<Float>, amplitudes:Array<Float>, sharpnesses:Array<Float>):Void
 	{
-		if (!enabled || intensity <= 0)
+		if (!gate())
+			return;
+		patternRaw(durations, amplitudes, sharpnesses);
+	}
+
+	@:allow(extension.haptics)
+	static function patternRaw(durations:Array<Float>, amplitudes:Array<Float>, sharpnesses:Array<Float>):Void
+	{
+		if (!enabled || intensity <= 0 || durations.length == 0)
 			return;
 		amplitudes = [for (a in amplitudes) scaled(a)];
 		#if android
@@ -119,7 +297,7 @@ class Haptic
 		final intAmplitudes:Array<Int> = [0]; // Since the first element is the delay, it won't have an amplitude.
 
 		for (i in 0...amplitudes.length)
-			intAmplitudes.push(Math.floor(Math.max(1, Math.min(255, amplitudes[i] * 255))));
+			intAmplitudes.push(amplitudes[i] <= 0 ? 0 : Math.floor(Math.max(1, Math.min(255, amplitudes[i] * 255))));
 
 		HapticAndroid.vibratePattern(intTimings, intAmplitudes);
 		#elseif ios
@@ -141,6 +319,7 @@ class Haptic
 
 	public static function cancel():Void
 	{
+		rumbling = false;
 		#if android
 		HapticAndroid.cancel();
 		#elseif ios
@@ -176,7 +355,7 @@ class Haptic
 
 	public static function impact(style:HapticImpact = MEDIUM, strength:Float = 1):Void
 	{
-		if (!enabled || intensity <= 0)
+		if (!gate())
 			return;
 		#if android
 		final effect = switch (style)
@@ -206,7 +385,7 @@ class Haptic
 
 	public static function selection():Void
 	{
-		if (!enabled || intensity <= 0)
+		if (!gate())
 			return;
 		#if android
 		HapticAndroid.vibrateEffect(HapticAndroid.EFFECT_TICK, 8, Math.floor(Math.max(1, scaled(0.4) * 255)));
@@ -219,7 +398,7 @@ class Haptic
 
 	public static function notification(type:HapticNotification = SUCCESS):Void
 	{
-		if (!enabled || intensity <= 0)
+		if (!gate())
 			return;
 		#if android
 		switch (type)
@@ -229,7 +408,7 @@ class Haptic
 			case WARNING:
 				HapticAndroid.vibrateEffect(HapticAndroid.EFFECT_HEAVY_CLICK, 30, Math.floor(Math.max(1, scaled(0.8) * 255)));
 			case ERROR:
-				vibratePattern([0.04, 0.06, 0.04], [1, 0, 1], [1, 1, 1]);
+				patternRaw([0.04, 0.06, 0.04], [1, 0, 1], [1, 1, 1]);
 		}
 		#elseif ios
 		HapticIOS.notification(type);

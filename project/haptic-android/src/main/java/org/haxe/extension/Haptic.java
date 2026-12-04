@@ -90,6 +90,41 @@ public class Haptic
 		}
 	}
 
+	public static void vibrateRepeating(final int[] timings, final int[] amplitudes, final int repeatIndex)
+	{
+		Vibrator current = defaultVibrator();
+
+		if (current == null || !current.hasVibrator())
+			return;
+
+		long[] longTimings = new long[timings.length];
+
+		for (int i = 0; i < timings.length; i++)
+			longTimings[i] = (long) timings[i];
+
+		VibrationEffect effect;
+
+		if (current.hasAmplitudeControl())
+			effect = VibrationEffect.createWaveform(longTimings, amplitudes, repeatIndex);
+		else
+			effect = VibrationEffect.createWaveform(longTimings, repeatIndex);
+
+		if (Build.VERSION.SDK_INT >= 31)
+			vibratorManager.vibrate(CombinedVibration.createParallel(effect));
+		else
+			current.vibrate(effect);
+	}
+
+	public static boolean isEffectSupported(int effectId)
+	{
+		Vibrator current = defaultVibrator();
+
+		if (current == null || Build.VERSION.SDK_INT < 30)
+			return false;
+
+		return current.areAllEffectsSupported(effectId) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES;
+	}
+
 	public static boolean isPrimitiveSupported(int primitiveId)
 	{
 		if (Build.VERSION.SDK_INT >= 31)
