@@ -34,6 +34,30 @@ enum abstract HapticPrimitive(Int) from Int to Int
 	var LOW_TICK = 8;
 }
 
+/**
+ * Short feedback types that match what the system uses for its own buttons and gestures.
+ * The values are Android's `HapticFeedbackConstants`.
+ */
+enum abstract HapticFeedback(Int) from Int to Int
+{
+	var LONG_PRESS = 0;
+	var VIRTUAL_KEY = 1;
+	var KEYBOARD_TAP = 3;
+	var CLOCK_TICK = 4;
+	var CONTEXT_CLICK = 6;
+	var KEYBOARD_RELEASE = 7;
+	var TEXT_HANDLE_MOVE = 9;
+	var GESTURE_START = 12;
+	var GESTURE_END = 13;
+	var CONFIRM = 16;
+	var REJECT = 17;
+	var TOGGLE_ON = 21;
+	var TOGGLE_OFF = 22;
+	var DRAG_START = 25;
+	var SEGMENT_TICK = 26;
+	var SEGMENT_FREQUENT_TICK = 27;
+}
+
 typedef HapticStep =
 {
 	var primitive:HapticPrimitive;
@@ -380,6 +404,50 @@ class Haptic
 			case HEAVY | RIGID: lime.ui.Haptic.HapticEffect.HEAVY_CLICK;
 			default: lime.ui.Haptic.HapticEffect.CLICK;
 		});
+		#end
+	}
+
+	/**
+	 * Plays a system style feedback, like Android's own buttons and switches. On Android it honors the
+	 * user's touch feedback setting; on iOS it maps to the closest UIKit feedback.
+	 */
+	public static function feedback(type:HapticFeedback):Void
+	{
+		#if (android || ios)
+		if (!gate())
+			return;
+		#end
+		#if android
+		HapticAndroid.performFeedback(type);
+		#elseif ios
+		switch (type)
+		{
+			case CONFIRM:
+				HapticIOS.notification(SUCCESS);
+			case REJECT:
+				HapticIOS.notification(ERROR);
+			case CLOCK_TICK | SEGMENT_TICK | SEGMENT_FREQUENT_TICK | TEXT_HANDLE_MOVE:
+				HapticIOS.selection();
+			case LONG_PRESS | DRAG_START:
+				HapticIOS.impact(MEDIUM, scaled(1));
+			case TOGGLE_ON:
+				HapticIOS.impact(RIGID, scaled(0.8));
+			case TOGGLE_OFF:
+				HapticIOS.impact(SOFT, scaled(0.6));
+			case GESTURE_START | GESTURE_END:
+				HapticIOS.impact(SOFT, scaled(0.5));
+			default:
+				HapticIOS.impact(LIGHT, scaled(0.7));
+		}
+		#else
+		switch (type)
+		{
+			case CONFIRM: notification(SUCCESS);
+			case REJECT: notification(ERROR);
+			case CLOCK_TICK | SEGMENT_TICK | SEGMENT_FREQUENT_TICK | TEXT_HANDLE_MOVE: selection();
+			case LONG_PRESS | DRAG_START: impact(MEDIUM);
+			default: impact(LIGHT, 0.7);
+		}
 		#end
 	}
 

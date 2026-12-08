@@ -214,4 +214,44 @@ public class Haptic
 		else
 			current.vibrate(effect);
 	}
+
+	public static boolean performFeedback(final int constant)
+	{
+		if (Extension.mainActivity == null)
+			return false;
+
+		int feedback = constant;
+
+		if (Build.VERSION.SDK_INT < 34 && (constant == 21 || constant == 22 || constant == 25 || constant == 26 || constant == 27))
+			feedback = constant == 22 ? 7 : (constant == 25 ? 0 : 4);
+
+		if (Build.VERSION.SDK_INT < 30 && (constant == 12 || constant == 13 || constant == 16 || constant == 17))
+			feedback = constant == 17 ? 0 : (constant == 16 ? 6 : 4);
+
+		if (Build.VERSION.SDK_INT < 27 && (constant == 7 || constant == 9))
+			feedback = 3;
+
+		if (Build.VERSION.SDK_INT < 23 && feedback == 6)
+			feedback = 1;
+
+		final int chosen = feedback;
+
+		Extension.mainActivity.runOnUiThread(new Runnable()
+		{
+			@Override
+			public void run()
+			{
+				try
+				{
+					android.view.View view = Extension.mainActivity.getWindow().getDecorView();
+					view.performHapticFeedback(chosen);
+				}
+				catch (Exception ignored)
+				{
+				}
+			}
+		});
+
+		return true;
+	}
 }

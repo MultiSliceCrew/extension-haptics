@@ -184,6 +184,17 @@ class HapticAndroid
 		return hasAmplitudeControlJNI != null && hasAmplitudeControlJNI();
 	}
 
+	/**
+	 * Plays one of the system's `HapticFeedbackConstants` on the app window. It follows the user's touch feedback setting
+	 * and falls back to an older constant on Android versions that lack it.
+	 */
+	public static function performFeedback(constant:Int):Bool
+	{
+		final performFeedbackJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'performFeedback', '(I)Z');
+
+		return performFeedbackJNI != null ? performFeedbackJNI(constant) : false;
+	}
+
 	public static function vibrateEffect(effectId:Int, fallbackDuration:Int, fallbackAmplitude:Int):Void
 	{
 		final vibrateEffectJNI:Null<Dynamic> = createJNIStaticMethod('org/haxe/extension/Haptic', 'vibrateEffect', '(III)V');
