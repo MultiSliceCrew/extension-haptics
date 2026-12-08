@@ -12,11 +12,11 @@
 		"objcpp",
 		"haptic-feedback"
 	],
-	"releasenote": "Add patterns, primitives on every platform, rumble, AHAP playback on Android, throttling, and silent pauses in Android patterns.",
+	"releasenote": "System feedback, named presets with JSON and beat synced haptics",
 	"contributors": [
 		"MAJigsaw77"
 	],
-	"version": "1.2.0",
+	"version": "1.3.0",
 	"dependencies": {
 		"lime": ""
 	}
