@@ -12,11 +12,11 @@
 		"objcpp",
 		"haptic-feedback"
 	],
-	"releasenote": "System feedback, named presets with JSON and beat synced haptics",
+	"releasenote": "Gamepad rumble, haptics from audio and priorities",
 	"contributors": [
 		"MAJigsaw77"
 	],
-	"version": "1.3.0",
+	"version": "1.4.0",
 	"dependencies": {
 		"lime": ""
 	}

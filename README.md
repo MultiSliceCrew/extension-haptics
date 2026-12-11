@@ -78,6 +78,30 @@ HapticPattern.heartbeat().play();
 
 `Haptic.playAhap(json)` plays an Apple AHAP pattern. iOS plays it natively and other platforms convert it with `HapticAhap.parse`.
 
+### Gamepads
+
+```haxe
+HapticGamepad.mirror = true;
+HapticGamepad.rumble(0.8, 0.4, 0.2);
+HapticGamepad.triggers(0, 1, 0.1);
+HapticGamepad.play(HapticPattern.heartbeat());
+```
+
+`HapticGamepad` rumbles controllers through Lime on every platform. With `mirror` on, every one shot, impact and pattern from `Haptic` plays on the controllers too, and `Haptic.cancel()` stops them. `target` limits it to one gamepad id.
+
+### Haptics from audio
+
+```haxe
+HapticEnvelope.fromAudioBuffer(Assets.getAudioBuffer("assets/music/song.ogg"), 20, true, true).play();
+HapticEnvelope.fromLevels([0, 0.4, 1, 0.2], 0.05).play();
+```
+
+`levelsFromSamples` measures the loudness of PCM samples every few milliseconds, following the bass when `bassOnly` is on, and `onsets` keeps only the hits. `fromLevels` turns the levels into a pattern.
+
+### Priorities
+
+`HapticPriority.request(HapticPriority.HIGH, 0.3, () -> Haptic.impact(HEAVY))` plays only when nothing with a higher priority is still playing, so a miss or a death is not cut by note taps. `impact` and `pattern` are shortcuts.
+
 On other platforms the effects use `lime.ui.Haptic` when the Lime in use has it (the `lime_haptic` define), for example `navigator.vibrate` on HTML5.
 
 ## Licensing
