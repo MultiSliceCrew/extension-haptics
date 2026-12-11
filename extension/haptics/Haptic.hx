@@ -278,6 +278,8 @@ class Haptic
 	{
 		if (!gate())
 			return;
+		if (HapticGamepad.mirror)
+			HapticGamepad.oneShot(duration, scaled(amplitude), sharpness);
 		amplitude = scaled(amplitude);
 		#if android
 		HapticAndroid.vibrateOneShot(Math.floor(duration * 1000), Math.floor(Math.max(1, Math.min(255, amplitude * 255))));
@@ -312,6 +314,8 @@ class Haptic
 		if (!enabled || intensity <= 0 || durations.length == 0)
 			return;
 		amplitudes = [for (a in amplitudes) scaled(a)];
+		if (HapticGamepad.mirror)
+			HapticGamepad.pattern(durations, amplitudes, sharpnesses);
 		#if android
 		final intTimings:Array<Int> = [0]; // The first element is the delay.
 
@@ -344,6 +348,8 @@ class Haptic
 	public static function cancel():Void
 	{
 		rumbling = false;
+		if (HapticGamepad.mirror)
+			HapticGamepad.stop();
 		#if android
 		HapticAndroid.cancel();
 		#elseif ios
@@ -381,6 +387,8 @@ class Haptic
 	{
 		if (!gate())
 			return;
+		if (HapticGamepad.mirror)
+			HapticGamepad.impact(style, scaled(strength));
 		#if android
 		final effect = switch (style)
 		{
